@@ -2,6 +2,8 @@ name: LLM Assist Code Review
 on:
   pull_request:
     types: [opened, synchronize]
+permissions:
+  contents: read
 jobs:
   llama-review:
     runs-on: ubuntu-latest

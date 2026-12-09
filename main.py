@@ -131,7 +131,9 @@ def sign_up_user(user_data: UserCreate):
 
     # Create the user
     new_user = create_user(user_data)
-    
+    if new_user:
+        new_user.pop("password_hash", None)
+
     try:
         # Generate OTP
         otp_code = generate_otp()
@@ -289,7 +291,10 @@ async def read_users_me(current_user: dict = Depends(get_current_user)):
     # We serialize it here to hide sensitive info like password hash
     user_email = current_user.get("email")
     user_dict = user_auth.find_one({"email": user_email})
-    return user_serializer(user_dict)
+    user_data = user_serializer(user_dict)
+    if user_data:
+        user_data.pop("password_hash", None)
+    return user_data
 
 # Get User history
 @app.get("/users/history", tags=["Users"])
@@ -334,6 +339,15 @@ def reset_password(req: ResetPasswordRequest):
     """
     Resets the user's password after successful OTP verification.
     """
+
+    # Require a valid, unexpired OTP for this email; otherwise anyone who
+    # knows an email address could reset that account's password.
+    otp_entry = otp_record.find_one({"email": req.email, "otp": req.otp})
+    if not otp_entry:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    if datetime.now(timezone.utc) > otp_entry["created_at"] + timedelta(minutes=5):
+        otp_record.delete_one({"email": req.email})
+        raise HTTPException(status_code=400, detail="OTP expired. Please request a new one")
 
     user = user_auth.find_one({"email": req.email})
     if not user:

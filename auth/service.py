@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from .utils import hash_password
 from fastapi import HTTPException
 from .mail import send_email_otp
-import random
+import secrets
 import string
 
 
@@ -86,7 +86,7 @@ def create_user(user: UserCreate):
 
 def generate_otp(length: int = 6) -> str:
     """Generate a random numeric OTP of a given length."""
-    return "".join(random.choices(string.digits, k=length))
+    return "".join(secrets.choice(string.digits) for _ in range(length))
 
 
 def resend_otp_service(email: str):
