@@ -5,7 +5,12 @@ on:
     branches:
       - main
   workflow_dispatch: {}  # Add workflow dispatch for manual triggering
-  
+
+# Only repo contents are written (leaderboard commit). checkout's persisted
+# GITHUB_TOKEN header may be what authenticates the push, so keep write here.
+permissions:
+  contents: write
+
 jobs:
   update-leaderboard-and-resize-images:
     runs-on: ubuntu-latest
